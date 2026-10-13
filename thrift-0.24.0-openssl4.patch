@@ -1,0 +1,73 @@
+--- a/lib/cpp/src/thrift/transport/TSSLSocket.cpp
++++ b/lib/cpp/src/thrift/transport/TSSLSocket.cpp
+@@ -180,6 +180,32 @@
+ 
+ // SSLContext implementation
+ SSLContext::SSLContext(const SSLProtocol& protocol) {
++#if OPENSSL_VERSION_NUMBER >= 0x40000000L
++  // OpenSSL 4 removed SSLv3_method() and the TLSv1*_method() constructors.
++  if (protocol == SSLv3) {
++    throw TSSLException("SSL_CTX_new: SSLv3 is not available in OpenSSL 4");
++  }
++  ctx_ = SSL_CTX_new(TLS_method());
++  if (ctx_ != nullptr && protocol != SSLTLS) {
++    int version = 0;
++    if (protocol == TLSv1_0) {
++      version = TLS1_VERSION;
++    } else if (protocol == TLSv1_1) {
++      version = TLS1_1_VERSION;
++    } else if (protocol == TLSv1_2) {
++      version = TLS1_2_VERSION;
++    } else {
++      SSL_CTX_free(ctx_);
++      ctx_ = nullptr;
++      throw TSSLException("SSL_CTX_new: Unknown protocol");
++    }
++    if (SSL_CTX_set_min_proto_version(ctx_, version) != 1
++        || SSL_CTX_set_max_proto_version(ctx_, version) != 1) {
++      SSL_CTX_free(ctx_);
++      ctx_ = nullptr;
++    }
++  }
++#else
+   if (protocol == SSLTLS) {
+     ctx_ = SSL_CTX_new(SSLv23_method());
+ #ifndef OPENSSL_NO_SSL3
+@@ -196,6 +222,7 @@
+     /// UNKNOWN PROTOCOL!
+     throw TSSLException("SSL_CTX_new: Unknown protocol");
+   }
++#endif
+ 
+   if (ctx_ == nullptr) {
+     string errors;
+@@ -770,7 +797,7 @@
+       if (name == nullptr) {
+         continue;
+       }
+-      char* data = (char*)ASN1_STRING_data(name->d.ia5);
++      char* data = (char*)ASN1_STRING_get0_data(name->d.ia5);
+       int length = ASN1_STRING_length(name->d.ia5);
+       switch (name->type) {
+       case GEN_DNS:
+@@ -796,9 +823,9 @@
+   }
+ 
+   // extract commonName
+-  X509_NAME* name = X509_get_subject_name(cert);
++  const X509_NAME* name = X509_get_subject_name(cert);
+   if (name != nullptr) {
+-    X509_NAME_ENTRY* entry;
++    const X509_NAME_ENTRY* entry;
+     unsigned char* utf8;
+     int last = -1;
+     while (decision == AccessManager::SKIP) {
+@@ -808,7 +835,7 @@
+       entry = X509_NAME_get_entry(name, last);
+       if (entry == nullptr)
+         continue;
+-      ASN1_STRING* common = X509_NAME_ENTRY_get_data(entry);
++      const ASN1_STRING* common = X509_NAME_ENTRY_get_data(entry);
+       int size = ASN1_STRING_to_UTF8(&utf8, common);
+       if (host.empty()) {
+         host = (server() ? getPeerHost() : getHost());
