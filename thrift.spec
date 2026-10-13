@@ -1,7 +1,7 @@
 %global _disable_ld_no_undefined 1
 
-%global libname %{mklibname thrift}
-%global devname %{mklibname -d thrift}
+%global libname %mklibname thrift
+%global devname %mklibname -d thrift
 
 Name:		thrift
 Version:	0.24.0
@@ -148,14 +148,16 @@ Python support for the Thrift cross-language framework
 
 %build
 #. %{_sysconfdir}/profile.d/90java.sh
-%make_build
+# slibtool's AC_PROG_AR runs before AC_CANONICAL_HOST, so @AR@ is empty
+# and the compiler's noinst libparse.a is built as "cr libparse.a ...".
+%make_build AR=ar RANLIB=ranlib NM=nm
 pushd lib/py
 %py_build
 popd
 
 %install
 #. %{_sysconfdir}/profile.d/90java.sh
-%make_install
+%make_install AR=ar RANLIB=ranlib NM=nm
 pushd lib/py
 %py_install
 popd
@@ -186,7 +188,7 @@ popd
 %{py_platsitedir}/thrift
 
 %files -n %{devname}
-# FIXME %{_includedir}/src is a weird location... Is that really intended?
+# FIXME includedir/src is a weird location... Is that really intended?
 %{_includedir}/src/socket.h
 %dir %{_includedir}/thrift
 %{_includedir}/thrift/*.h
