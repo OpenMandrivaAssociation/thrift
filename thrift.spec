@@ -13,7 +13,7 @@ Summary:	Cross-language service deployment
 URL:		https://thrift.apache.org/
 License:	Apache-2.0
 Group:		System/Libraries
-BuildRequires:	autoconf automake libtool make
+BuildRequires:	autoconf automake libtool slibtool make
 BuildRequires:	boost-devel
 BuildRequires:	boost-static-devel
 BuildRequires:	golang
@@ -27,7 +27,10 @@ BuildRequires:	pkgconfig(python3)
 BuildRequires:	python%{pyver}dist(pip)
 BuildRequires:	python%{pyver}dist(setuptools)
 BuildRequires:	python%{pyver}dist(wheel)
+# mono is not built for aarch64
+%ifarch %{x86_64} %{ix86} znver1
 BuildRequires:	mono
+%endif
 # FIXME java is not detected even if jdk-current is added as a
 # requirement and JAVA_HOME and PATH are set correctly.
 # Probably missing another dependency?
@@ -137,7 +140,11 @@ Python support for the Thrift cross-language framework
 	--without-nodejs \
 	--without-ruby \
 	--without-php \
-	--without-rs
+	--without-rs \
+%ifnarch %{x86_64} %{ix86} znver1
+	--without-csharp \
+%endif
+	%{nil}
 
 %build
 #. %{_sysconfdir}/profile.d/90java.sh
