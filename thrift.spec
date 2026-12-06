@@ -4,12 +4,11 @@
 %global devname %mklibname -d thrift
 
 Name:		thrift
-Version:	0.24.0
+Version:	0.25.0
 Release:	1
 Source0:	https://dlcdn.apache.org/thrift/%{version}/thrift-%{version}.tar.gz
 #Patch0:		thrift-0.18.1-compilerwarnings.patch
 #Patch1:		thrift-0.18.1-lua-5.2.patch
-Patch2:		thrift-0.24.0-openssl4.patch
 Summary:	Cross-language service deployment
 URL:		https://thrift.apache.org/
 License:	Apache-2.0
@@ -28,10 +27,6 @@ BuildRequires:	pkgconfig(python3)
 BuildRequires:	python%{pyver}dist(pip)
 BuildRequires:	python%{pyver}dist(setuptools)
 BuildRequires:	python%{pyver}dist(wheel)
-# mono is not built for aarch64
-%ifarch %{x86_64} %{ix86} znver1
-BuildRequires:	mono
-%endif
 # FIXME java is not detected even if jdk-current is added as a
 # requirement and JAVA_HOME and PATH are set correctly.
 # Probably missing another dependency?
@@ -142,9 +137,6 @@ Python support for the Thrift cross-language framework
 	--without-ruby \
 	--without-php \
 	--without-rs \
-%ifnarch %{x86_64} %{ix86} znver1
-	--without-csharp \
-%endif
 	%{nil}
 
 %build
