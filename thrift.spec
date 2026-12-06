@@ -172,6 +172,8 @@ popd
 %{_libdir}/libluabpack.so*
 %{_libdir}/liblualongnumber.so*
 %{_libdir}/libluasocket.so*
+# 0.25 installs the pure Lua modules flat into Lua's script directory.
+%{_datadir}/lua/5.4/*.lua
 
 %files -n %{libname}-qt
 %{_libdir}/libthriftqt5*.so*
